@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>한빛 수리내역 정리기</title>
+<meta name="description" content="카톡 대화와 기존 엑셀을 고르면 수리내역 엑셀을 이어서 정리해 주는 도구. 파일은 내 컴퓨터 밖으로 나가지 않아요.">
+<meta property="og:title" content="한빛 수리내역 정리기">
+<meta property="og:description" content="카톡 수리 요청·지원 대화를 엑셀 양식대로 정리">
+<meta property="og:image" content="thumb.png">
+<link rel="icon" href="../icons/icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#13243A;--mute:#5B6B80;--line:#DCE4EE;--panel:#F3F6FA;--brand:#2F6DB8;--brand2:#1d4f8f;--dot:#F39A2B;--yel:#fff8b0;--red:#ffb3a8;--redink:#3a0700}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1622;--ink:#E6EDF6;--mute:#93A3B8;--line:#26354A;--panel:#16212F;--brand:#1b3d66;--brand2:#4C8AD6}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--brand);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + clamp(22px,3vw,40px))}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.mark{width:44px;height:44px;border-radius:11px;background:#fff;color:#2F6DB8;display:grid;place-items:center;font:800 21px/1 "Inter Tight",sans-serif;position:relative;flex:none;overflow:hidden}
+.mark img{width:100%;height:100%;object-fit:cover}
+.mark.text::after{content:"";position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--dot)}
+.brand b{display:block;font-size:15px}.brand span{font-size:13px;color:#dbe7f5}
+h1{font:700 clamp(30px,4.4vw,46px)/1.08 "Inter Tight","Noto Sans KR",sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+.lead{margin:0 0 20px;max-width:66ch;color:#dbe7f5}
+.lock{display:inline-flex;gap:8px;align-items:center;background:rgba(255,255,255,.12);border-radius:999px;padding:6px 14px;font-size:14px;margin-bottom:18px}
+.intake{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:stretch}
+.drop{display:flex;flex-direction:column;gap:4px;border:1.5px dashed #9cbce4;border-radius:10px;padding:14px 16px;cursor:pointer;background:rgba(255,255,255,.05);position:relative}
+.drop:hover,.drop.over{background:rgba(255,255,255,.14)}
+.drop.ok{border-style:solid;border-color:#fff}
+.drop span{font-size:14px;color:#dbe7f5;overflow-wrap:anywhere}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+button,.btn{font:inherit;font-size:16px;font-weight:700;border:0;border-radius:8px;padding:10px 18px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button:disabled{opacity:.45;cursor:not-allowed}
+.white{background:#fff;color:#1d4f8f}.white:hover:not(:disabled){background:#ffe9cc}
+.blue{background:var(--brand2);color:#fff}.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.opts{display:flex;gap:10px;align-items:center;font-size:14px;color:#dbe7f5;margin-top:12px;flex-wrap:wrap}
+.opts select{font:inherit;font-size:16px;padding:8px 10px;min-height:44px;border-radius:8px;border:1px solid #9cbce4;background:rgba(255,255,255,.1);color:#fff}
+.opts select option{color:#13243A}
+.status{margin-top:14px;font-size:15px;min-height:1.5em}
+.status.err{color:#ffd0c7;font-weight:500}
+.head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+h2{font:700 22px/1.25 "Noto Sans KR",sans-serif;margin:0}
+.figs{display:flex;gap:24px;flex-wrap:wrap}
+.fig b{display:block;font:700 26px/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.fig span{font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel);text-align:left;font-weight:500;color:var(--mute);padding:8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+td.y{background:var(--yel);color:#1d1a00}
+td.r{background:var(--red);color:var(--redink);font-weight:500;cursor:help}
+td.num{text-align:right}
+tr.old td{color:var(--mute)}
+.flag{font-size:12px;padding:4px 10px;min-height:30px;background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500;border-radius:6px}
+.flag:hover{border-color:#e0563f;color:#e0563f}
+.empty{padding:36px 20px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:10px}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-top:10px;flex-wrap:wrap}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.checks{margin-top:16px;display:grid;gap:8px}
+.checks div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;font-size:14px;padding:10px 12px;border-left:3px solid #e0563f;background:var(--panel);border-radius:0 8px 8px 0}
+.checks b{white-space:nowrap}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+ol,ul{margin:8px 0 0;padding-left:20px}li{margin:4px 0;font-size:15px}
+.dlg{position:fixed;inset:0;background:rgba(10,20,35,.55);display:grid;place-items:center;padding:16px;z-index:9}
+.box{background:var(--bg);color:var(--ink);border-radius:14px;max-width:560px;width:100%;padding:20px;display:grid;gap:12px}
+textarea,.box input{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:120px;resize:vertical}
+.toast{font-size:14px;color:var(--mute);min-height:1.4em;margin:0}
+footer{color:var(--mute);font-size:13px}
+@media(max-width:860px){.intake{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.intake>div{grid-column:1/-1}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.intake{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<section class="band top"><div class="wrap">
+  <div class="brand"><div class="mark text" id="mark">H</div><div><b>한빛제이트론</b><span>Keysight 유지보수 업무 도구</span></div></div>
+  <h1>수리내역 정리기</h1>
+  <p class="lead">카톡 대화 내보내기 파일과 지금까지 작성한 엑셀을 고르고 정리할 달을 선택하면, 이어서 들어갈 수리 행을 엑셀 양식대로 만들어 드려요. 단가와 금액은 고른 엑셀의 'Board 단가' 시트에서 가져와 결과 엑셀에 그대로 넣어요.</p>
+  <div class="lock">🔒 파일은 이 브라우저 안에서만 처리되고 어디에도 업로드되지 않아요</div>
+  <div class="intake">
+    <label class="drop" id="dropTxt"><b>① 카톡 대화 (.txt)</b><span id="nameTxt">채팅방 → 대화 내용 내보내기 파일</span><input type="file" id="fTxt" accept=".txt,text/plain"></label>
+    <label class="drop" id="dropXls"><b>② 기존 엑셀 (.xlsx)</b><span id="nameXls">지난달까지 작성한 Keysight 수리내역 파일</span><input type="file" id="fXls" accept=".xlsx"></label>
+    <div style="display:flex;align-items:center"><button class="white" id="go" disabled>정리하기</button></div>
+  </div>
+  <div class="opts"><label for="month">정리할 달</label><select id="month"><option value="">파일을 고르면 선택할 수 있어요</option></select><span id="sinceHint">엑셀에 마지막으로 들어간 달이 자동으로 골라져요</span></div>
+  <div class="status" id="status" role="status"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="head"><h2>새로 들어갈 행</h2><div class="figs" id="figs"></div></div>
+  <div id="ledger"><div class="empty">두 파일을 고르고 '정리하기'를 누르면, 엑셀 '계약' 시트에 이어 붙일 행이 여기에 같은 열 순서로 나와요.</div></div>
+  <div class="legend"><span><i class="sw" style="background:var(--yel)"></i>새로 넣은 값</span><span><i class="sw" style="background:var(--red)"></i>확인 필요 (마우스를 올리면 이유)</span><span>회색 행은 엑셀에 이미 있는 마지막 행</span></div>
+  <div class="checks" id="checks"></div>
+  <div class="row"><button class="blue" id="dl" disabled>엑셀로 받기</button><span class="hint">원본 엑셀 '계약' 시트 마지막 행 다음에 붙여서 내려받아요. 노란색·빨간색과 메모, 단가가 그대로 들어가요.</span></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap cols">
+  <div class="panel">
+    <h2>틀린 곳 알려주기</h2>
+    <p class="hint">결과가 틀렸으면 그 행의 '틀렸어요'를 눌러 알려 주세요. 담당자가 모아서 정리 규칙을 고치고, 다음부터 모든 사람의 결과에 반영돼요. 보낼 때 단가는 들어가지 않아요.</p>
+    <div class="row"><button class="ghost" id="general">행과 상관없는 의견 보내기</button><a class="btn ghost" href="https://github.com/hbjtron-YG/hanbit-schedule/issues?q=%EC%88%98%EB%A6%AC%EB%82%B4%EC%97%AD">접수된 의견 보기</a></div>
+  </div>
+  <div class="panel">
+    <h2>정리 규칙</h2>
+    <ol>
+      <li>요청일은 SEC 담당자의 "수급 요청드립니다" 메시지 본문 날짜, 지원날짜는 "전달 드렸습니다" 메시지 본문 날짜.</li>
+      <li>요청과 지원은 호기명 + 파트 + 슬롯 번호로 짝을 지어요. 한 메시지의 항목마다, 슬롯마다 한 행.</li>
+      <li>워런티 장비도 '계약' 시트에 넣고 '워런티 여부' 열에만 워런티(YYMMDD)를 적어요.</li>
+      <li>라인은 계약대상 시트 '위치'의 앞 4글자 (H1L3F(EDS라인) → H1L3).</li>
+      <li>파트는 장비 계열을 따라요: 4070 계열 Pin board → Pin board(4070), 4080 계열 Relay → Relay test board(4080).</li>
+      <li>요청은 오늘까지 모두 넣고, 지원 전이면 지원날짜·부서를 비워 빨간색으로 표시해요.</li>
+      <li>요청 없이 "교체하였습니다"로 보고된 건은 요청일 = 지원일, "A &gt; B"는 A 호기로 적어요.</li>
+      <li>"보류"·"취소"·"원상복구"된 요청은 빼요. 호기명 한 글자 오타는 맞춰서 넣고 빨간색으로 알려요.</li>
+    </ol>
+  </div>
+</div></section>
+<footer class="band" style="padding-top:0"><div class="wrap">한빛제이트론 내부용 · 카톡 대화를 규칙대로 자동 정리한 결과라 최종 확인은 담당자가 해요.</div></footer>
+
+<div class="dlg" id="dlg" hidden><div class="box" role="dialog" aria-labelledby="dlgT">
+  <h2 id="dlgT">틀린 곳 알려주기</h2>
+  <p class="hint" id="dlgRow" style="margin:0"></p>
+  <input id="who" placeholder="이름 (선택)">
+  <textarea id="what" placeholder="무엇이 틀렸고 어떻게 해야 맞는지 적어 주세요. 예: ACPT20은 4072B라 Pin board(4070)이에요. (단가는 적지 마세요)"></textarea>
+  <div class="row" style="margin:0"><button class="blue" id="gh">GitHub에 등록</button><button class="ghost" id="copy">내용 복사 (카톡으로 보내기)</button><button class="ghost" id="close">닫기</button></div>
+  <p class="toast" id="toast">GitHub 계정이 있으면 'GitHub에 등록', 없으면 '내용 복사' 후 담당자에게 카톡으로 보내 주세요.</p>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="engine.js"></script>
+<script>
+{
+const REPO='hbjtron-YG/hanbit-schedule';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won=n=>typeof n==='number'?n.toLocaleString('ko-KR'):(n==null?'':n);
+let txt=null, xlsBuf=null, xlsName='', book=null, items=[], ctx='';
+const img=new Image(); img.onload=()=>{const m=$('mark'); m.classList.remove('text'); m.textContent=''; m.append(img);}; img.alt=''; img.src='../icons/icon-512.png';
+const status=(t,err)=>{$('status').textContent=t;$('status').className='status'+(err?' err':'');};
+const ready=()=>{$('go').disabled=!(txt&&book&&$('month').value);};
+function fillMonths(){
+  const set=new Set(); if(txt) ENGINE.parseKakao(txt).forEach(m=>set.add(m.day.slice(0,7)));
+  if(book&&book.maxSup) set.add(book.maxSup.slice(0,7));
+  const list=[...set].sort().reverse(); if(!list.length) return;
+  const def=(book&&book.maxSup)?book.maxSup.slice(0,7):list[0];
+  $('month').innerHTML=list.map(m=>`<option value="${m}"${m===def?' selected':''}>${m.slice(0,4)}년 ${+m.slice(5)}월</option>`).join('');
+}
+$('month').addEventListener('change',ready);
+function hook(drop,input,fn){ input.addEventListener('change',()=>input.files[0]&&fn(input.files[0]));
+  ['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over');}));
+  ['dragleave','drop'].forEach(e=>drop.addEventListener(e,()=>drop.classList.remove('over'))); }
+hook($('dropTxt'),$('fTxt'),async f=>{ try{ txt=await f.text(); const m=ENGINE.parseKakao(txt); if(!m.length) throw 0;
+  $('nameTxt').textContent=`${f.name} · 메시지 ${m.length}개 (${m[0].day} ~ ${m[m.length-1].day})`; $('dropTxt').classList.add('ok'); status(''); fillMonths();
+ }catch(e){txt=null; status('카카오톡 대화 내보내기(.txt) 파일이 아니에요',1);} ready(); });
+hook($('dropXls'),$('fXls'),async f=>{ try{ if(!window.ExcelJS) throw new Error('엑셀 도구를 불러오지 못했어요. 새로고침해 주세요');
+  xlsBuf=await f.arrayBuffer(); xlsName=f.name; const wb=new ExcelJS.Workbook(); await wb.xlsx.load(xlsBuf.slice(0)); book=ENGINE.readBook(wb);
+  fillMonths(); $('sinceHint').textContent=`엑셀 마지막 지원날짜 ${book.maxSup||'-'} · 계약 시트 ${book.lastRow}행까지 채워짐`;
+  $('nameXls').textContent=`${f.name} · 호기 ${Object.keys(book.units).length}대 · 단가 ${book.prices.length}종`; $('dropXls').classList.add('ok'); status('');
+ }catch(e){book=null; status(e.message||'엑셀을 읽지 못했어요',1);} ready(); });
+$('go').onclick=()=>{ try{ const msgs=ENGINE.parseKakao(txt); items=ENGINE.enrich(ENGINE.extract(msgs,book,$('month').value+'-01'),book); render();
+  status(items.length?`${$('month').selectedOptions[0].textContent}부터 들어온 건 중 엑셀에 없는 ${items.length}행을 만들었어요. 빨간 칸을 확인한 뒤 엑셀로 받으세요.`:'이 달에 새로 넣을 행이 없어요. 다른 달을 골라 보세요.'); }catch(e){ status('정리하다 문제가 생겼어요: '+e.message,1); } };
+function render(){
+  const C=ENGINE.COLS, n=items.length, red=items.filter(i=>Object.keys(i.checks).length), sum=items.reduce((a,i)=>a+(i.r.total||0),0);
+  $('figs').innerHTML=`<div class="fig"><b>${n}</b><span>새 행</span></div><div class="fig"><b style="color:#e0563f">${red.length}</b><span>확인 필요</span></div><div class="fig"><b>₩${won(sum)}</b><span>합계 (내 엑셀 단가 기준)</span></div>`;
+  if(!n){$('ledger').innerHTML='<div class="empty">새로 넣을 행이 없어요.</div>';$('checks').innerHTML='';$('dl').disabled=true;return;}
+  const last=book.existing.filter(e=>e.sheet==='계약').slice(-1).map(e=>`<tr class="old"><td></td><td>${e.row}</td><td>${esc(e.req)}</td><td>${esc(e.sup)}</td><td>${esc(e.host)}</td><td colspan="${C.length-3}">${esc(e.action)} · 기존 행</td></tr>`).join('');
+  const body=items.map((it,k)=>`<tr><td><button class="flag" data-k="${k}">틀렸어요</button></td><td>${book.lastRow+1+k}</td>`+ENGINE.toCells(it.r).map((v,ci)=>{const why=it.checks[ci+1]; const t=v instanceof Date?ENGINE.iso(v):(ci===15||ci===19?won(v):v);
+    return `<td class="${why?'r':'y'}${typeof v==='number'?' num':''}"${why?` title="${esc(why)}"`:''}>${esc(t)}</td>`;}).join('')+'</tr>').join('');
+  $('ledger').innerHTML=`<div class="scroll"><table><thead><tr><th></th><th>행</th>${C.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${last}${body}</tbody></table></div>`;
+  $('checks').innerHTML=red.map(it=>`<div><b>${book.lastRow+1+items.indexOf(it)}행 ${esc(it.r.host)}</b><span>${Object.entries(it.checks).map(([c,t])=>`<b style="font-weight:500">${esc(C[c-1])}</b>: ${esc(t)}`).join('<br>')}</span></div>`).join('');
+  $('dl').disabled=false;
+}
+$('dl').onclick=async()=>{ try{ const wb=new ExcelJS.Workbook(); await wb.xlsx.load(xlsBuf.slice(0)); const b2=ENGINE.readBook(wb); ENGINE.writeBook(wb,b2,items);
+  const blob=new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=xlsName.replace(/\.xlsx$/i,'')+'_정리.xlsx'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  status('엑셀을 내려받았어요.'); }catch(e){ status('엑셀을 만들지 못했어요: '+e.message,1);} };
+function open(c){ctx=c;$('dlgRow').textContent=c||'행과 상관없는 의견';$('toast').textContent="GitHub 계정이 있으면 'GitHub에 등록', 없으면 '내용 복사' 후 담당자에게 카톡으로 보내 주세요.";$('dlg').hidden=false;$('what').focus();}
+$('ledger').addEventListener('click',e=>{const b=e.target.closest('.flag'); if(!b) return; const it=items[+b.dataset.k], r=it.r;
+  open(`${book.lastRow+1+(+b.dataset.k)}행 · 요청 ${r.req} · 지원 ${r.sup||'-'} · ${r.host} · ${r.action} · 품목 ${r.part||'-'}${it.src?' · 카톡: '+it.src:''}`);});
+$('general').onclick=()=>open('');
+$('close').onclick=()=>{$('dlg').hidden=true;};
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').hidden=true;});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('dlg').hidden=true;});
+const body=()=>`[수리내역] ${ctx?'대상: '+ctx+'\n':''}작성: ${$('who').value||'(이름 없음)'}\n\n${$('what').value}`;
+$('gh').onclick=()=>{ if(!$('what').value.trim()){$('what').focus();return;}
+  const t='[수리내역] '+(ctx?ctx.split(' · ').filter((x,i)=>i===3||i===4).join(' ')+' — ':'의견 — ')+$('what').value.trim().slice(0,40);
+  location.href=`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(t)}&body=${encodeURIComponent(body())}`; };
+$('copy').onclick=async()=>{ if(!$('what').value.trim()){$('what').focus();return;}
+  try{ await navigator.clipboard.writeText('[수리내역 정리기 의견]\n'+body()); $('toast').textContent='복사했어요. 담당자에게 카톡으로 붙여넣어 보내 주세요.'; }catch(e){ $('toast').textContent='복사가 막혔어요. 글을 직접 복사해 주세요.'; } };
+}
+</script>
+</body>
+</html>
