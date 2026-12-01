@@ -89,8 +89,8 @@ footer{color:var(--mute);font-size:13px}
   <div class="lock">🔒 파일은 이 브라우저 안에서만 처리되고 어디에도 업로드되지 않아요</div>
   <div class="intake">
     <label class="drop" id="dropTxt"><b>① 카톡 대화 (.txt)</b><span id="nameTxt">채팅방 → 대화 내용 내보내기 파일</span><input type="file" id="fTxt" accept=".txt,text/plain"></label>
-    <label class="drop" id="dropXls"><b>② 기존 엑셀 (.xlsx)</b><span id="nameXls">지난달까지 작성한 Keysight 수리내역 파일</span><input type="file" id="fXls" accept=".xlsx"></label>
-    <div style="display:flex;align-items:center"><button class="white" id="go" disabled>정리하기</button></div>
+    <label class="drop" id="dropXls"><b>② 기존 엑셀 (.xlsx)</b><span id="nameXls">지난달까지 작성한 Keysight 수리내역 파일</span><input type="file" id="fXls" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+    <div style="display:flex;flex-direction:column;justify-content:center;gap:6px"><button class="white" id="go" disabled>정리하기</button><small id="goHint" style="color:#dbe7f5;font-size:13px">① 카톡 대화, ② 기존 엑셀 파일을 넣으면 눌러져요</small></div>
   </div>
   <div class="opts"><label for="month">정리할 달</label><select id="month"><option value="">파일을 고르면 선택할 수 있어요</option></select><span id="sinceHint">엑셀에 마지막으로 들어간 달이 자동으로 골라져요</span></div>
   <div class="status" id="status" role="status"></div>
@@ -136,7 +136,8 @@ footer{color:var(--mute);font-size:13px}
 </div></div>
 
 <script>if(window.top!==window||/embed=1/.test(location.search))document.documentElement.classList.add('embed');</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="exceljs.min.js"></script>
+<script>if(!window.ExcelJS)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"><\/script>')</script>
 <script src="engine.js"></script>
 <script>
 {
@@ -147,7 +148,8 @@ const won=n=>typeof n==='number'?n.toLocaleString('ko-KR'):(n==null?'':n);
 let txt=null, xlsBuf=null, xlsName='', book=null, items=[], ctx='';
 const img=new Image(); img.onload=()=>{const m=$('mark'); m.classList.remove('text'); m.textContent=''; m.append(img);}; img.alt=''; img.src='../icons/icon-512.png';
 const status=(t,err)=>{$('status').textContent=t;$('status').className='status'+(err?' err':'');};
-const ready=()=>{$('go').disabled=!(txt&&book&&$('month').value);};
+const ready=()=>{ const miss=[!txt&&'① 카톡 대화',!book&&'② 기존 엑셀'].filter(Boolean); $('go').disabled=!!miss.length||!$('month').value;
+  $('go').title=miss.length?miss.join(', ')+' 파일을 먼저 넣어 주세요':''; $('goHint').textContent=miss.length?miss.join(', ')+' 파일을 넣으면 눌러져요':''; };
 function fillMonths(){
   const set=new Set(); if(txt) ENGINE.parseKakao(txt).forEach(m=>set.add(m.day.slice(0,7)));
   if(book&&book.maxSup) set.add(book.maxSup.slice(0,7));
@@ -156,14 +158,22 @@ function fillMonths(){
   $('month').innerHTML=list.map(m=>`<option value="${m}"${m===def?' selected':''}>${m.slice(0,4)}년 ${+m.slice(5)}월</option>`).join('');
 }
 $('month').addEventListener('change',ready);
-function hook(drop,input,fn){ input.addEventListener('change',()=>input.files[0]&&fn(input.files[0]));
-  ['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over');}));
-  ['dragleave','drop'].forEach(e=>drop.addEventListener(e,()=>drop.classList.remove('over'))); }
+function hook(drop,input,fn){ input.addEventListener('change',()=>{ if(input.files[0]) fn(input.files[0]); input.value=''; });
+  ['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();ev.stopPropagation();if(ev.dataTransfer)ev.dataTransfer.dropEffect='copy';drop.classList.add('over');}));
+  drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+  drop.addEventListener('drop',ev=>{ev.preventDefault();ev.stopPropagation();drop.classList.remove('over');const f=ev.dataTransfer&&ev.dataTransfer.files&&ev.dataTransfer.files[0];if(f)fn(f);else status('파일을 받지 못했어요. 칸을 눌러 직접 골라 주세요.',1);});
+  /* 칸 밖에 잘못 놓아도 브라우저가 파일을 열어 버리지 않게 */
+  ['dragover','drop'].forEach(e=>window.addEventListener(e,ev=>ev.preventDefault())); }
 hook($('dropTxt'),$('fTxt'),async f=>{ try{ txt=await f.text(); const m=ENGINE.parseKakao(txt); if(!m.length) throw 0;
   $('nameTxt').textContent=`${f.name} · 메시지 ${m.length}개 (${m[0].day} ~ ${m[m.length-1].day})`; $('dropTxt').classList.add('ok'); status(''); fillMonths();
  }catch(e){txt=null; status('카카오톡 대화 내보내기(.txt) 파일이 아니에요',1);} ready(); });
-hook($('dropXls'),$('fXls'),async f=>{ try{ if(!window.ExcelJS) throw new Error('엑셀 도구를 불러오지 못했어요. 새로고침해 주세요');
-  xlsBuf=await f.arrayBuffer(); xlsName=f.name; const wb=new ExcelJS.Workbook(); await wb.xlsx.load(xlsBuf.slice(0)); book=ENGINE.readBook(wb);
+hook($('dropXls'),$('fXls'),async f=>{ status('엑셀을 읽는 중…'); try{ if(!window.ExcelJS) throw new Error('엑셀 도구를 불러오지 못했어요. 새로고침해 주세요');
+  if(/\.xls$/i.test(f.name)) throw new Error("옛날 형식(.xls) 파일이에요. 엑셀에서 '다른 이름으로 저장' → 'Excel 통합 문서(.xlsx)'로 저장한 뒤 다시 골라 주세요");
+  if(!/\.xls[xm]$/i.test(f.name)) throw new Error(`'${f.name}'은(는) 엑셀(.xlsx) 파일이 아니에요`);
+  xlsBuf=await f.arrayBuffer(); xlsName=f.name; const wb=new ExcelJS.Workbook();
+  const head=new Uint8Array(xlsBuf.slice(0,4)); if(!(head[0]===0x50&&head[1]===0x4B)) throw new Error('이 엑셀 파일은 열 수 없어요. 회사 보안(DRM)이나 암호가 걸린 파일이면 보안이 풀린 사본으로 저장한 뒤 다시 골라 주세요');
+  try{ await wb.xlsx.load(xlsBuf.slice(0)); }catch(err){ throw new Error('엑셀 내용을 읽지 못했어요. 엑셀에서 파일을 연 뒤 다른 이름으로(.xlsx) 저장해 다시 골라 주세요 ('+(err.message||'').slice(0,60)+')'); }
+  book=ENGINE.readBook(wb);
   fillMonths(); $('sinceHint').textContent=`엑셀 마지막 지원날짜 ${book.maxSup||'-'} · 계약 시트 ${book.lastRow}행까지 채워짐`;
   $('nameXls').textContent=`${f.name} · 호기 ${Object.keys(book.units).length}대 · 단가 ${book.prices.length}종`; $('dropXls').classList.add('ok'); status('');
  }catch(e){book=null; status(e.message||'엑셀을 읽지 못했어요',1);} ready(); });
