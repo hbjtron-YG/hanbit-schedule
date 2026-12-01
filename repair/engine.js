@@ -234,7 +234,110 @@ function writeBook(wb,book,items){
     }); row.commit(); });
   return wb;
 }
+/* ---------- 엑셀 저장: 원본 파일은 그대로 두고 계약 시트에 행·색·메모만 덧붙임 ----------
+   (엑셀 파일 전체를 다시 만들면 엑셀이 '내용에 문제가 있습니다'라고 하는 경우가 있어서 이 방식을 씀) */
+async function writeXlsx(buf,book,items,env){
+  const {JSZip,DOMParser,XMLSerializer}=env;
+  const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main', RNS='http://schemas.openxmlformats.org/officeDocument/2006/relationships', PR='http://schemas.openxmlformats.org/package/2006/relationships';
+  const zip=await JSZip.loadAsync(buf);
+  const DECL='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const parse=async path=>new DOMParser().parseFromString(await zip.file(path).async('string'),'application/xml');
+  const save=(path,doc)=>{ let x=new XMLSerializer().serializeToString(doc); x=x.replace(/^<\?xml[^>]*\?>\s*/,''); zip.file(path,DECL+x,{createFolders:false}); };
+  const kids=(el,name)=>Array.from(el.childNodes).filter(n=>n.nodeType===1&&(n.localName||n.nodeName.replace(/^.*:/,''))===name);
+  const kid=(el,name)=>kids(el,name)[0];
+  const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  if(!items.length) return zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
+  // 1) 계약 시트 파일 찾기
+  const wbDoc=await parse('xl/workbook.xml');
+  const sheetEl=Array.from(wbDoc.getElementsByTagNameNS(NS,'sheet')).find(s=>s.getAttribute('name')===book.mainName);
+  const rid=sheetEl.getAttributeNS(RNS,'id')||sheetEl.getAttribute('r:id');
+  const wbRels=await parse('xl/_rels/workbook.xml.rels');
+  let target=Array.from(wbRels.getElementsByTagNameNS(PR,'Relationship')).find(r=>r.getAttribute('Id')===rid).getAttribute('Target');
+  const sheetPath=target.startsWith('/')?target.slice(1):'xl/'+target.replace(/^\.\//,'');
+  const sheetDir=sheetPath.replace(/[^/]+$/,''), sheetFile=sheetPath.split('/').pop(), relsPath=sheetDir+'_rels/'+sheetFile+'.rels';
+  // 2) 스타일: 템플릿 행의 칸 서식을 복사하고 채우기만 노랑/빨강으로
+  const st=await parse('xl/styles.xml'); const fills=st.getElementsByTagNameNS(NS,'fills')[0], xfs=st.getElementsByTagNameNS(NS,'cellXfs')[0];
+  const addFill=argb=>{ const f=st.createElementNS(NS,'fill'), p=st.createElementNS(NS,'patternFill'), fg=st.createElementNS(NS,'fgColor'), bg=st.createElementNS(NS,'bgColor');
+    p.setAttribute('patternType','solid'); fg.setAttribute('rgb',argb); bg.setAttribute('indexed','64'); p.appendChild(fg); p.appendChild(bg); f.appendChild(p); fills.appendChild(f);
+    const n=kids(fills,'fill').length; fills.setAttribute('count',String(n)); return n-1; };
+  const fillY=addFill('FFFFFF00'), fillR=addFill('FFFF0000');
+  const xfList=kids(xfs,'xf'); const styleCache={};
+  const styled=(s,red)=>{ const key=s+(red?'r':'y'); if(key in styleCache) return styleCache[key];
+    const base=xfList[+s]||xfList[0]; const x=base.cloneNode(true); x.setAttribute('fillId',String(red?fillR:fillY)); x.setAttribute('applyFill','1');
+    xfs.appendChild(x); const n=kids(xfs,'xf').length; xfs.setAttribute('count',String(n)); return styleCache[key]=n-1; };
+  // 3) 시트에 행 쓰기
+  const sh=await parse(sheetPath); const sheetData=sh.getElementsByTagNameNS(NS,'sheetData')[0];
+  const rowEls=kids(sheetData,'row'); const rowMap={}; rowEls.forEach(r=>rowMap[+r.getAttribute('r')]=r);
+  const tpl=rowMap[book.lastRow]; const tplStyle={};
+  if(tpl) kids(tpl,'c').forEach(c=>{ const col=colNum(c.getAttribute('r')); tplStyle[col]=c.getAttribute('s')||'0'; });
+  let droppedFormula=false; const comments=[];
+  items.forEach((it,i)=>{
+    const rn=book.lastRow+1+i; let row=rowMap[rn];
+    if(!row){ row=sh.createElementNS(NS,'row'); row.setAttribute('r',String(rn)); row.setAttribute('spans','1:21');
+      if(tpl){ ['ht','customHeight'].forEach(a=>{ if(tpl.getAttribute(a)) row.setAttribute(a,tpl.getAttribute(a)); }); }
+      const after=kids(sheetData,'row').find(r=>+r.getAttribute('r')>rn); sheetData.insertBefore(row,after||null); rowMap[rn]=row; }
+    kids(row,'c').forEach(c=>{ if(colNum(c.getAttribute('r'))<=21){ if(kid(c,'f')) droppedFormula=true; row.removeChild(c); } });
+    const rest=kids(row,'c')[0]||null;
+    toCells(it.r).forEach((v,ci)=>{ const col=ci+1, ref=colName(col)+rn, why=it.checks[col];
+      const c=sh.createElementNS(NS,'c'); c.setAttribute('r',ref); c.setAttribute('s',String(styled(tplStyle[col]||'0',!!why)));
+      if(v instanceof Date){ const vv=sh.createElementNS(NS,'v'); vv.appendChild(sh.createTextNode(String(Math.round((v-Date.UTC(1899,11,30))/864e5)))); c.appendChild(vv); }
+      else if(typeof v==='number'){ const vv=sh.createElementNS(NS,'v'); vv.appendChild(sh.createTextNode(String(v))); c.appendChild(vv); }
+      else if(v!=null&&v!==''){ c.setAttribute('t','inlineStr'); const is=sh.createElementNS(NS,'is'), t=sh.createElementNS(NS,'t'); t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve'); t.appendChild(sh.createTextNode(String(v))); is.appendChild(t); c.appendChild(is); }
+      row.insertBefore(c,rest);
+      if(why) comments.push({ref,row:rn-1,col:ci,text:'확인 필요: '+why}); });
+  });
+  const dim=sh.getElementsByTagNameNS(NS,'dimension')[0];
+  if(dim){ const m=(dim.getAttribute('ref')||'').match(/^([A-Z]+\d+):([A-Z]+)(\d+)$/); const last=book.lastRow+items.length;
+    if(m&&+m[3]<last) dim.setAttribute('ref',`${m[1]}:${colNum(m[2]+'1')<21?'U':m[2]}${last}`); }
+  // 4) 메모
+  if(comments.length){
+    const ws=sh.documentElement; let legacy=kids(ws,'legacyDrawing')[0];
+    let rels=zip.file(relsPath)?await parse(relsPath):new DOMParser().parseFromString(`<Relationships xmlns="${PR}"></Relationships>`,'application/xml');
+    const relEls=()=>Array.from(rels.getElementsByTagNameNS(PR,'Relationship'));
+    const resolve=t=>t.startsWith('/')?t.slice(1):normPath(sheetDir+t);
+    let commentsPath=null, vmlPath=null;
+    const ct=await parse('[Content_Types].xml'); const CT='http://schemas.openxmlformats.org/package/2006/content-types';
+    if(legacy){ const lid=legacy.getAttributeNS(RNS,'id')||legacy.getAttribute('r:id');
+      relEls().forEach(r=>{ if(r.getAttribute('Id')===lid) vmlPath=resolve(r.getAttribute('Target')); if(/\/comments$/.test(r.getAttribute('Type'))) commentsPath=resolve(r.getAttribute('Target')); }); }
+    const files=Object.keys(zip.files);
+    const vmlIds=[]; for(const f of files.filter(f=>/\.vml$/i.test(f))){ const t=await zip.file(f).async('string'); (t.match(/idmap[^>]*data="([\d,]+)"/g)||[]).forEach(m=>m.replace(/data="([\d,]+)"/,(_,d)=>d.split(',').forEach(n=>vmlIds.push(+n)))); }
+    const newId=()=>'rIdK'+(relEls().length+1)+Math.floor(Math.random()*1e4);
+    if(!commentsPath){ let n=1; while(zip.file(`xl/commentsK${n}.xml`)) n++; commentsPath=`xl/commentsK${n}.xml`;
+      zip.file(commentsPath,DECL+`<comments xmlns="${NS}"><authors><author>지원내역서 정리기</author></authors><commentList></commentList></comments>`,{createFolders:false});
+      const r=rels.createElementNS(PR,'Relationship'); r.setAttribute('Id',newId()); r.setAttribute('Type','http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments'); r.setAttribute('Target','../'+commentsPath.replace(/^xl\//,'')); rels.documentElement.appendChild(r);
+      const o=ct.createElementNS(CT,'Override'); o.setAttribute('PartName','/'+commentsPath); o.setAttribute('ContentType','application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml'); ct.documentElement.appendChild(o); }
+    let idBase;
+    if(!vmlPath){ let n=1; while(zip.file(`xl/drawings/vmlDrawingK${n}.vml`)) n++; vmlPath=`xl/drawings/vmlDrawingK${n}.vml`;
+      const idm=(vmlIds.length?Math.max(...vmlIds):0)+1; idBase=idm*1024;
+      zip.file(vmlPath,`<xml xmlns:v="urn:schemas-microsoft-com:vml"\n xmlns:o="urn:schemas-microsoft-com:office:office"\n xmlns:x="urn:schemas-microsoft-com:office:excel">\n <o:shapelayout v:ext="edit">\n  <o:idmap v:ext="edit" data="${idm}"/>\n </o:shapelayout><v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202"\n  path="m,l,21600r21600,l21600,xe">\n  <v:stroke joinstyle="miter"/>\n  <v:path gradientshapeok="t" o:connecttype="rect"/>\n </v:shapetype></xml>`,{createFolders:false});
+      const rid2=newId(); const r=rels.createElementNS(PR,'Relationship'); r.setAttribute('Id',rid2); r.setAttribute('Type','http://schemas.openxmlformats.org/officeDocument/2006/relationships/vmlDrawing'); r.setAttribute('Target','../'+vmlPath.replace(/^xl\//,'')); rels.documentElement.appendChild(r);
+      legacy=sh.createElementNS(NS,'legacyDrawing'); legacy.setAttributeNS(RNS,'r:id',rid2);
+      const AFTER=['legacyDrawingHF','drawingHF','picture','oleObjects','controls','webPublishItems','tableParts','extLst'];
+      const before=Array.from(ws.childNodes).find(n=>n.nodeType===1&&AFTER.includes(n.localName||n.nodeName)); ws.insertBefore(legacy,before||null);
+      if(!Array.from(ct.getElementsByTagNameNS(CT,'Default')).some(d=>/^vml$/i.test(d.getAttribute('Extension')))){ const d=ct.createElementNS(CT,'Default'); d.setAttribute('Extension','vml'); d.setAttribute('ContentType','application/vnd.openxmlformats-officedocument.vmlDrawing'); ct.documentElement.insertBefore(d,ct.documentElement.firstChild); }
+    } else { const t=await zip.file(vmlPath).async('string'); const ids=(t.match(/_x0000_s(\d+)/g)||[]).map(x=>+x.slice(8)); idBase=(ids.length?Math.max(...ids):(vmlIds.length?Math.max(...vmlIds):1)*1024); }
+    // 메모 본문
+    const cm=await parse(commentsPath); const list=cm.getElementsByTagNameNS(NS,'commentList')[0]; const authors=cm.getElementsByTagNameNS(NS,'authors')[0];
+    let aId=kids(authors,'author').findIndex(a=>a.textContent==='지원내역서 정리기'); if(aId<0){ const a=cm.createElementNS(NS,'author'); a.appendChild(cm.createTextNode('지원내역서 정리기')); authors.appendChild(a); aId=kids(authors,'author').length-1; }
+    let shapes=''; comments.forEach((c,k)=>{
+      const el=cm.createElementNS(NS,'comment'); el.setAttribute('ref',c.ref); el.setAttribute('authorId',String(aId)); el.setAttribute('shapeId','0');
+      const tx=cm.createElementNS(NS,'text'), t=cm.createElementNS(NS,'t'); t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve'); t.appendChild(cm.createTextNode(c.text)); tx.appendChild(t); el.appendChild(tx); list.appendChild(el);
+      shapes+=`<v:shape id="_x0000_s${idBase+1+k}" type="#_x0000_t202" style='position:absolute;\n  margin-left:59.25pt;margin-top:1.5pt;width:220pt;height:70pt;z-index:${k+1};\n  visibility:hidden' fillcolor="#ffffe1" o:insetmode="auto">\n  <v:fill color2="#ffffe1"/>\n  <v:shadow color="black" obscured="t"/>\n  <v:path o:connecttype="none"/>\n  <v:textbox style='mso-direction-alt:auto'>\n   <div style='text-align:left'></div>\n  </v:textbox>\n  <x:ClientData ObjectType="Note">\n   <x:MoveWithCells/>\n   <x:SizeWithCells/>\n   <x:AutoFill>False</x:AutoFill>\n   <x:Row>${c.row}</x:Row>\n   <x:Column>${c.col}</x:Column>\n  </x:ClientData>\n </v:shape>`; });
+    save(commentsPath,cm);
+    const vt=await zip.file(vmlPath).async('string'); const at=vt.lastIndexOf('</xml>'); zip.file(vmlPath,vt.slice(0,at)+shapes+vt.slice(at),{createFolders:false});
+    save(relsPath,rels); save('[Content_Types].xml',ct);
+  }
+  // 5) 지운 칸에 수식이 있었으면 계산 순서 파일을 지워 엑셀이 다시 만들게 함
+  if(droppedFormula&&zip.file('xl/calcChain.xml')){ zip.remove('xl/calcChain.xml');
+    const wr=wbRels; Array.from(wr.getElementsByTagNameNS(PR,'Relationship')).filter(r=>/calcChain/.test(r.getAttribute('Type'))).forEach(r=>r.parentNode.removeChild(r)); save('xl/_rels/workbook.xml.rels',wr);
+    const ct=await parse('[Content_Types].xml'); Array.from(ct.getElementsByTagName('Override')).filter(o=>/calcChain/.test(o.getAttribute('PartName'))).forEach(o=>o.parentNode.removeChild(o)); save('[Content_Types].xml',ct); }
+  save('xl/styles.xml',st); save(sheetPath,sh);
+  return zip.generateAsync({type:'uint8array',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function colNum(ref){ const m=String(ref).match(/^([A-Z]+)/); let n=0; for(const ch of m[1]) n=n*26+ch.charCodeAt(0)-64; return n; }
+function colName(n){ let s=''; while(n>0){ const r=(n-1)%26; s=String.fromCharCode(65+r)+s; n=Math.floor((n-1)/26); } return s; }
+function normPath(p){ const out=[]; p.split('/').forEach(x=>{ if(x==='..') out.pop(); else if(x&&x!=='.') out.push(x); }); return out.join('/'); }
 function run(text,wb,since){ const book=readBook(wb); const msgs=parseKakao(text); return {book,msgs,items:enrich(extract(msgs,book,since),book)}; }
-return {COLS,parseKakao,readBook,extract,enrich,writeBook,toCells,iso,run};
+return {COLS,parseKakao,readBook,extract,enrich,writeBook,writeXlsx,toCells,iso,run};
 })();
 if(typeof module!=='undefined') module.exports=ENGINE;

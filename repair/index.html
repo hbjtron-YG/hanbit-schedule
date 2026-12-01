@@ -101,7 +101,7 @@ footer{color:var(--mute);font-size:13px}
   <div id="ledger"><div class="empty">두 파일을 고르고 '정리하기'를 누르면, 엑셀 '계약' 시트에 이어 붙일 행이 여기에 같은 열 순서로 나와요.</div></div>
   <div class="legend"><span><i class="sw" style="background:var(--yel)"></i>새로 넣은 값</span><span><i class="sw" style="background:var(--red)"></i>확인 필요 (마우스를 올리면 이유)</span><span>회색 행은 엑셀에 이미 있는 마지막 행</span></div>
   <div class="checks" id="checks"></div>
-  <div class="row"><button class="blue" id="dl" disabled>엑셀로 받기</button><span class="hint">원본 엑셀 '계약' 시트 마지막 행 다음에 붙여서 내려받아요. 노란색·빨간색과 메모, 단가가 그대로 들어가요.</span></div>
+  <div class="row"><button class="blue" id="dl" disabled>엑셀로 받기</button><span class="hint">원본 엑셀은 그대로 두고 '계약' 시트 마지막 행 다음에만 붙여서 내려받아요. 노란색·빨간색과 메모, 단가가 그대로 들어가요.</span></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap cols">
@@ -136,9 +136,10 @@ footer{color:var(--mute);font-size:13px}
 </div></div>
 
 <script>if(window.top!==window||/embed=1/.test(location.search))document.documentElement.classList.add('embed');</script>
-<script src="exceljs.min.js"></script>
+<script src="exceljs.min.js?v=1.18.3"></script>
+<script src="jszip.min.js?v=1.18.3"></script>
 <script>if(!window.ExcelJS)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"><\/script>')</script>
-<script src="engine.js"></script>
+<script src="engine.js?v=1.18.3"></script>
 <script>
 {
 const REPO='hbjtron-YG/hanbit-schedule';
@@ -190,8 +191,9 @@ function render(){
   $('checks').innerHTML=red.map(it=>`<div><b>${book.lastRow+1+items.indexOf(it)}행 ${esc(it.r.host)}</b><span>${Object.entries(it.checks).map(([c,t])=>`<b style="font-weight:500">${esc(C[c-1])}</b>: ${esc(t)}`).join('<br>')}</span></div>`).join('');
   $('dl').disabled=false;
 }
-$('dl').onclick=async()=>{ try{ const wb=new ExcelJS.Workbook(); await wb.xlsx.load(xlsBuf.slice(0)); const b2=ENGINE.readBook(wb); ENGINE.writeBook(wb,b2,items);
-  const blob=new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+$('dl').onclick=async()=>{ try{ if(!window.JSZip) throw new Error('엑셀 저장 도구를 불러오지 못했어요. 새로고침해 주세요');
+  const u8=await ENGINE.writeXlsx(xlsBuf.slice(0),book,items,{JSZip:window.JSZip,DOMParser,XMLSerializer});
+  const blob=new Blob([u8],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=xlsName.replace(/\.xlsx$/i,'')+'_정리.xlsx'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   status('엑셀을 내려받았어요.'); }catch(e){ status('엑셀을 만들지 못했어요: '+e.message,1);} };
 function open(c){ctx=c;$('dlgRow').textContent=c||'행과 상관없는 의견';$('toast').textContent="GitHub 계정이 있으면 'GitHub에 등록', 없으면 '내용 복사' 후 담당자에게 카톡으로 보내 주세요.";$('dlg').hidden=false;$('what').focus();}
