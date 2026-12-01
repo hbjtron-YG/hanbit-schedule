@@ -136,10 +136,10 @@ footer{color:var(--mute);font-size:13px}
 </div></div>
 
 <script>if(window.top!==window||/embed=1/.test(location.search))document.documentElement.classList.add('embed');</script>
-<script src="exceljs.min.js?v=1.18.3"></script>
-<script src="jszip.min.js?v=1.18.3"></script>
+<script src="exceljs.min.js?v=1.18.4"></script>
+<script src="jszip.min.js?v=1.18.4"></script>
 <script>if(!window.ExcelJS)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"><\/script>')</script>
-<script src="engine.js?v=1.18.3"></script>
+<script src="engine.js?v=1.18.4"></script>
 <script>
 {
 const REPO='hbjtron-YG/hanbit-schedule';
@@ -173,7 +173,7 @@ hook($('dropXls'),$('fXls'),async f=>{ status('엑셀을 읽는 중…'); try{ i
   if(!/\.xls[xm]$/i.test(f.name)) throw new Error(`'${f.name}'은(는) 엑셀(.xlsx) 파일이 아니에요`);
   xlsBuf=await f.arrayBuffer(); xlsName=f.name; const wb=new ExcelJS.Workbook();
   const head=new Uint8Array(xlsBuf.slice(0,4)); if(!(head[0]===0x50&&head[1]===0x4B)) throw new Error('이 엑셀 파일은 열 수 없어요. 회사 보안(DRM)이나 암호가 걸린 파일이면 보안이 풀린 사본으로 저장한 뒤 다시 골라 주세요');
-  try{ await wb.xlsx.load(xlsBuf.slice(0)); }catch(err){ throw new Error('엑셀 내용을 읽지 못했어요. 엑셀에서 파일을 연 뒤 다른 이름으로(.xlsx) 저장해 다시 골라 주세요 ('+(err.message||'').slice(0,60)+')'); }
+  try{ const rd=window.JSZip?await ENGINE.readableCopy(xlsBuf.slice(0),window.JSZip):xlsBuf.slice(0); await wb.xlsx.load(rd); }catch(err){ throw new Error('엑셀 내용을 읽지 못했어요. 엑셀에서 파일을 연 뒤 다른 이름으로(.xlsx) 저장해 다시 골라 주세요 ('+(err.message||'').slice(0,60)+')'); }
   book=ENGINE.readBook(wb);
   items=[]; $('dl').disabled=false; fillMonths(); $('sinceHint').textContent=`엑셀 마지막 지원날짜 ${book.maxSup||'-'} · 계약 시트 ${book.lastRow}행까지 채워짐`;
   $('nameXls').textContent=`${f.name} · 호기 ${Object.keys(book.units).length}대 · 단가 ${book.prices.length}종`; $('dropXls').classList.add('ok'); status('');

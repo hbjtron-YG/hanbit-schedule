@@ -302,12 +302,12 @@ async function writeXlsx(buf,book,items,env){
     const files=Object.keys(zip.files);
     const vmlIds=[]; for(const f of files.filter(f=>/\.vml$/i.test(f))){ const t=await zip.file(f).async('string'); (t.match(/idmap[^>]*data="([\d,]+)"/g)||[]).forEach(m=>m.replace(/data="([\d,]+)"/,(_,d)=>d.split(',').forEach(n=>vmlIds.push(+n)))); }
     const newId=()=>'rIdK'+(relEls().length+1)+Math.floor(Math.random()*1e4);
-    if(!commentsPath){ let n=1; while(zip.file(`xl/commentsK${n}.xml`)) n++; commentsPath=`xl/commentsK${n}.xml`;
+    if(!commentsPath){ let n=1; while(zip.file(`xl/comments${n}.xml`)) n++; commentsPath=`xl/comments${n}.xml`;
       zip.file(commentsPath,DECL+`<comments xmlns="${NS}"><authors><author>지원내역서 정리기</author></authors><commentList></commentList></comments>`,{createFolders:false});
       const r=rels.createElementNS(PR,'Relationship'); r.setAttribute('Id',newId()); r.setAttribute('Type','http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments'); r.setAttribute('Target','../'+commentsPath.replace(/^xl\//,'')); rels.documentElement.appendChild(r);
       const o=ct.createElementNS(CT,'Override'); o.setAttribute('PartName','/'+commentsPath); o.setAttribute('ContentType','application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml'); ct.documentElement.appendChild(o); }
     let idBase;
-    if(!vmlPath){ let n=1; while(zip.file(`xl/drawings/vmlDrawingK${n}.vml`)) n++; vmlPath=`xl/drawings/vmlDrawingK${n}.vml`;
+    if(!vmlPath){ let n=1; while(zip.file(`xl/drawings/vmlDrawing${n}.vml`)) n++; vmlPath=`xl/drawings/vmlDrawing${n}.vml`;
       const idm=(vmlIds.length?Math.max(...vmlIds):0)+1; idBase=idm*1024;
       zip.file(vmlPath,`<xml xmlns:v="urn:schemas-microsoft-com:vml"\n xmlns:o="urn:schemas-microsoft-com:office:office"\n xmlns:x="urn:schemas-microsoft-com:office:excel">\n <o:shapelayout v:ext="edit">\n  <o:idmap v:ext="edit" data="${idm}"/>\n </o:shapelayout><v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202"\n  path="m,l,21600r21600,l21600,xe">\n  <v:stroke joinstyle="miter"/>\n  <v:path gradientshapeok="t" o:connecttype="rect"/>\n </v:shapetype></xml>`,{createFolders:false});
       const rid2=newId(); const r=rels.createElementNS(PR,'Relationship'); r.setAttribute('Id',rid2); r.setAttribute('Type','http://schemas.openxmlformats.org/officeDocument/2006/relationships/vmlDrawing'); r.setAttribute('Target','../'+vmlPath.replace(/^xl\//,'')); rels.documentElement.appendChild(r);
@@ -324,7 +324,10 @@ async function writeXlsx(buf,book,items,env){
       const tx=cm.createElementNS(NS,'text'), t=cm.createElementNS(NS,'t'); t.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve'); t.appendChild(cm.createTextNode(c.text)); tx.appendChild(t); el.appendChild(tx); list.appendChild(el);
       shapes+=`<v:shape id="_x0000_s${idBase+1+k}" type="#_x0000_t202" style='position:absolute;\n  margin-left:59.25pt;margin-top:1.5pt;width:220pt;height:70pt;z-index:${k+1};\n  visibility:hidden' fillcolor="#ffffe1" o:insetmode="auto">\n  <v:fill color2="#ffffe1"/>\n  <v:shadow color="black" obscured="t"/>\n  <v:path o:connecttype="none"/>\n  <v:textbox style='mso-direction-alt:auto'>\n   <div style='text-align:left'></div>\n  </v:textbox>\n  <x:ClientData ObjectType="Note">\n   <x:MoveWithCells/>\n   <x:SizeWithCells/>\n   <x:AutoFill>False</x:AutoFill>\n   <x:Row>${c.row}</x:Row>\n   <x:Column>${c.col}</x:Column>\n  </x:ClientData>\n </v:shape>`; });
     save(commentsPath,cm);
-    const vt=await zip.file(vmlPath).async('string'); const at=vt.lastIndexOf('</xml>'); zip.file(vmlPath,vt.slice(0,at)+shapes+vt.slice(at),{createFolders:false});
+    let vt=await zip.file(vmlPath).async('string');
+    const decl={v:'urn:schemas-microsoft-com:vml',o:'urn:schemas-microsoft-com:office:office',x:'urn:schemas-microsoft-com:office:excel'};
+    const rootM=vt.match(/<xml\b[^>]*>/); if(rootM){ let root=rootM[0]; for(const [p,u] of Object.entries(decl)) if(!new RegExp('xmlns:'+p+'=').test(root)) root=root.replace(/^<xml/,`<xml xmlns:${p}="${u}"`); vt=vt.replace(rootM[0],root); }
+    const at=vt.lastIndexOf('</xml>'); zip.file(vmlPath,vt.slice(0,at)+shapes+vt.slice(at),{createFolders:false});
     save(relsPath,rels); save('[Content_Types].xml',ct);
   }
   // 5) 지운 칸에 수식이 있었으면 계산 순서 파일을 지워 엑셀이 다시 만들게 함
@@ -334,10 +337,24 @@ async function writeXlsx(buf,book,items,env){
   save('xl/styles.xml',st); save(sheetPath,sh);
   return zip.generateAsync({type:'uint8array',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
+/* 읽기용 사본: 메모(comments)·메모 그림(vml) 연결을 빼서 엑셀 읽기 도구가 메모 형식 때문에 멈추지 않게 함 (원본은 그대로) */
+async function readableCopy(buf,JSZip){
+  const zip=await JSZip.loadAsync(buf);
+  for(const name of Object.keys(zip.files)){
+    if(/^xl\/worksheets\/_rels\/.*\.rels$/.test(name)){
+      const t=await zip.file(name).async('string');
+      zip.file(name,t.replace(/<Relationship\b[^>]*Type="[^"]*\/(comments|vmlDrawing)"[^>]*\/>/g,''),{createFolders:false});
+    } else if(/^xl\/worksheets\/[^/]+\.xml$/.test(name)){
+      const t=await zip.file(name).async('string');
+      if(/<legacyDrawing\b/.test(t)) zip.file(name,t.replace(/<legacyDrawing\b[^>]*\/>/g,''),{createFolders:false});
+    }
+  }
+  return zip.generateAsync({type:'arraybuffer'});
+}
 function colNum(ref){ const m=String(ref).match(/^([A-Z]+)/); let n=0; for(const ch of m[1]) n=n*26+ch.charCodeAt(0)-64; return n; }
 function colName(n){ let s=''; while(n>0){ const r=(n-1)%26; s=String.fromCharCode(65+r)+s; n=Math.floor((n-1)/26); } return s; }
 function normPath(p){ const out=[]; p.split('/').forEach(x=>{ if(x==='..') out.pop(); else if(x&&x!=='.') out.push(x); }); return out.join('/'); }
 function run(text,wb,since){ const book=readBook(wb); const msgs=parseKakao(text); return {book,msgs,items:enrich(extract(msgs,book,since),book)}; }
-return {COLS,parseKakao,readBook,extract,enrich,writeBook,writeXlsx,toCells,iso,run};
+return {COLS,parseKakao,readBook,extract,enrich,writeBook,writeXlsx,readableCopy,toCells,iso,run};
 })();
 if(typeof module!=='undefined') module.exports=ENGINE;
