@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>한빛 수리내역 정리기</title>
+<title>지원내역서 · 한빛</title>
 <meta name="description" content="카톡 대화와 기존 엑셀을 고르면 수리내역 엑셀을 이어서 정리해 주는 도구. 파일은 내 컴퓨터 밖으로 나가지 않아요.">
 <meta property="og:title" content="한빛 수리내역 정리기">
 <meta property="og:description" content="카톡 수리 요청·지원 대화를 엑셀 양식대로 정리">
@@ -16,6 +16,8 @@
 @media (prefers-color-scheme:dark){:root{--bg:#0E1622;--ink:#E6EDF6;--mute:#93A3B8;--line:#26354A;--panel:#16212F;--brand:#1b3d66;--brand2:#4C8AD6}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.embed .brand,.embed footer{display:none}
+.embed .top{padding-top:22px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(24px,3.5vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin:0 auto}
@@ -82,7 +84,7 @@ footer{color:var(--mute);font-size:13px}
 <body>
 <section class="band top"><div class="wrap">
   <div class="brand"><div class="mark text" id="mark">H</div><div><b>한빛제이트론</b><span>Keysight 유지보수 업무 도구</span></div></div>
-  <h1>수리내역 정리기</h1>
+  <h1>지원내역서 정리</h1>
   <p class="lead">카톡 대화 내보내기 파일과 지금까지 작성한 엑셀을 고르고 정리할 달을 선택하면, 이어서 들어갈 수리 행을 엑셀 양식대로 만들어 드려요. 단가와 금액은 고른 엑셀의 'Board 단가' 시트에서 가져와 결과 엑셀에 그대로 넣어요.</p>
   <div class="lock">🔒 파일은 이 브라우저 안에서만 처리되고 어디에도 업로드되지 않아요</div>
   <div class="intake">
@@ -106,7 +108,7 @@ footer{color:var(--mute);font-size:13px}
   <div class="panel">
     <h2>틀린 곳 알려주기</h2>
     <p class="hint">결과가 틀렸으면 그 행의 '틀렸어요'를 눌러 알려 주세요. 담당자가 모아서 정리 규칙을 고치고, 다음부터 모든 사람의 결과에 반영돼요. 보낼 때 단가는 들어가지 않아요.</p>
-    <div class="row"><button class="ghost" id="general">행과 상관없는 의견 보내기</button><a class="btn ghost" href="https://github.com/hbjtron-YG/hanbit-schedule/issues?q=%EC%88%98%EB%A6%AC%EB%82%B4%EC%97%AD">접수된 의견 보기</a></div>
+    <div class="row"><button class="ghost" id="general">행과 상관없는 의견 보내기</button><a class="btn ghost" href="https://github.com/hbjtron-YG/hanbit-schedule/issues?q=%EC%88%98%EB%A6%AC%EB%82%B4%EC%97%AD" target="_blank" rel="noopener">접수된 의견 보기</a></div>
   </div>
   <div class="panel">
     <h2>정리 규칙</h2>
@@ -133,6 +135,7 @@ footer{color:var(--mute);font-size:13px}
   <p class="toast" id="toast">GitHub 계정이 있으면 'GitHub에 등록', 없으면 '내용 복사' 후 담당자에게 카톡으로 보내 주세요.</p>
 </div></div>
 
+<script>if(window.top!==window||/embed=1/.test(location.search))document.documentElement.classList.add('embed');</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="engine.js"></script>
 <script>
@@ -191,7 +194,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('dlg').hidden=true
 const body=()=>`[수리내역] ${ctx?'대상: '+ctx+'\n':''}작성: ${$('who').value||'(이름 없음)'}\n\n${$('what').value}`;
 $('gh').onclick=()=>{ if(!$('what').value.trim()){$('what').focus();return;}
   const t='[수리내역] '+(ctx?ctx.split(' · ').filter((x,i)=>i===3||i===4).join(' ')+' — ':'의견 — ')+$('what').value.trim().slice(0,40);
-  location.href=`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(t)}&body=${encodeURIComponent(body())}`; };
+  window.open(`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(t)}&body=${encodeURIComponent(body())}`,'_blank','noopener'); };
 $('copy').onclick=async()=>{ if(!$('what').value.trim()){$('what').focus();return;}
   try{ await navigator.clipboard.writeText('[수리내역 정리기 의견]\n'+body()); $('toast').textContent='복사했어요. 담당자에게 카톡으로 붙여넣어 보내 주세요.'; }catch(e){ $('toast').textContent='복사가 막혔어요. 글을 직접 복사해 주세요.'; } };
 }
