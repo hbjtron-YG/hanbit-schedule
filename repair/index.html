@@ -174,15 +174,15 @@ hook($('dropXls'),$('fXls'),async f=>{ status('엑셀을 읽는 중…'); try{ i
   const head=new Uint8Array(xlsBuf.slice(0,4)); if(!(head[0]===0x50&&head[1]===0x4B)) throw new Error('이 엑셀 파일은 열 수 없어요. 회사 보안(DRM)이나 암호가 걸린 파일이면 보안이 풀린 사본으로 저장한 뒤 다시 골라 주세요');
   try{ await wb.xlsx.load(xlsBuf.slice(0)); }catch(err){ throw new Error('엑셀 내용을 읽지 못했어요. 엑셀에서 파일을 연 뒤 다른 이름으로(.xlsx) 저장해 다시 골라 주세요 ('+(err.message||'').slice(0,60)+')'); }
   book=ENGINE.readBook(wb);
-  fillMonths(); $('sinceHint').textContent=`엑셀 마지막 지원날짜 ${book.maxSup||'-'} · 계약 시트 ${book.lastRow}행까지 채워짐`;
+  items=[]; $('dl').disabled=false; fillMonths(); $('sinceHint').textContent=`엑셀 마지막 지원날짜 ${book.maxSup||'-'} · 계약 시트 ${book.lastRow}행까지 채워짐`;
   $('nameXls').textContent=`${f.name} · 호기 ${Object.keys(book.units).length}대 · 단가 ${book.prices.length}종`; $('dropXls').classList.add('ok'); status('');
- }catch(e){book=null; status(e.message||'엑셀을 읽지 못했어요',1);} ready(); });
+ }catch(e){book=null; xlsBuf=null; items=[]; $('dl').disabled=true; status(e.message||'엑셀을 읽지 못했어요',1);} ready(); });
 $('go').onclick=()=>{ try{ const msgs=ENGINE.parseKakao(txt); items=ENGINE.enrich(ENGINE.extract(msgs,book,$('month').value+'-01'),book); render();
-  status(items.length?`${$('month').selectedOptions[0].textContent}부터 들어온 건 중 엑셀에 없는 ${items.length}행을 만들었어요. 빨간 칸을 확인한 뒤 엑셀로 받으세요.`:'이 달에 새로 넣을 행이 없어요. 다른 달을 골라 보세요.'); }catch(e){ status('정리하다 문제가 생겼어요: '+e.message,1); } };
+  status(items.length?`${$('month').selectedOptions[0].textContent}부터 들어온 건 중 엑셀에 없는 ${items.length}행을 만들었어요. 빨간 칸을 확인한 뒤 엑셀로 받으세요.`:`${$('month').selectedOptions[0].textContent}부터 들어온 건은 엑셀에 이미 모두 들어 있어요. 엑셀은 그대로 받을 수 있어요.`); }catch(e){ status('정리하다 문제가 생겼어요: '+e.message,1); } };
 function render(){
   const C=ENGINE.COLS, n=items.length, red=items.filter(i=>Object.keys(i.checks).length), sum=items.reduce((a,i)=>a+(i.r.total||0),0);
   $('figs').innerHTML=`<div class="fig"><b>${n}</b><span>새 행</span></div><div class="fig"><b style="color:#e0563f">${red.length}</b><span>확인 필요</span></div><div class="fig"><b>₩${won(sum)}</b><span>합계 (내 엑셀 단가 기준)</span></div>`;
-  if(!n){$('ledger').innerHTML='<div class="empty">새로 넣을 행이 없어요.</div>';$('checks').innerHTML='';$('dl').disabled=true;return;}
+  if(!n){$('ledger').innerHTML='<div class="empty">고른 달의 카톡 건은 이 엑셀에 이미 모두 들어 있어요. 새로 넣을 행이 없어서, 엑셀은 그대로 받을 수 있어요.</div>';$('checks').innerHTML='';$('dl').disabled=false;return;}
   const last=book.existing.filter(e=>e.sheet==='계약').slice(-1).map(e=>`<tr class="old"><td></td><td>${e.row}</td><td>${esc(e.req)}</td><td>${esc(e.sup)}</td><td>${esc(e.host)}</td><td colspan="${C.length-3}">${esc(e.action)} · 기존 행</td></tr>`).join('');
   const body=items.map((it,k)=>`<tr><td><button class="flag" data-k="${k}">틀렸어요</button></td><td>${book.lastRow+1+k}</td>`+ENGINE.toCells(it.r).map((v,ci)=>{const why=it.checks[ci+1]; const t=v instanceof Date?ENGINE.iso(v):(ci===15||ci===19?won(v):v);
     return `<td class="${why?'r':'y'}${typeof v==='number'?' num':''}"${why?` title="${esc(why)}"`:''}>${esc(t)}</td>`;}).join('')+'</tr>').join('');
