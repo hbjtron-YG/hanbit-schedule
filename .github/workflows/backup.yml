@@ -1,5 +1,5 @@
 name: Backup Firestore
-# 수동 실행: Firestore 전체를 비공개 Cloud Storage 버킷에 통째로 복사 (데이터 내용은 로그에 찍지 않음)
+# 수동 실행: Firestore 전체를 JSON 한 파일로 비공개 Cloud Storage 버킷(서울)에 저장. 로그에는 컬렉션별 문서 개수만 찍음
 on:
   workflow_dispatch:
 permissions:
@@ -15,7 +15,6 @@ jobs:
           if [ -z "$SA" ]; then echo "::error::GitHub 비밀 설정에 FIREBASE_SERVICE_ACCOUNT 가 없어요"; exit 1; fi
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
           gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa.json" --quiet >/dev/null 2>&1
-          rm -f "$RUNNER_TEMP/sa.json"
           P=hanbit-schedule
           B=gs://hanbit-schedule-backup
           gcloud services enable storage.googleapis.com firestore.googleapis.com --project $P --quiet || true
@@ -24,8 +23,24 @@ jobs:
             gcloud storage buckets create $B --project $P --location=asia-northeast3 --uniform-bucket-level-access --public-access-prevention --quiet
           fi
           T=$(TZ=Asia/Seoul date +%Y%m%d-%H%M)
-          echo "백업 시작: $B/$T"
-          gcloud firestore export $B/$T --project $P --quiet --format="value(name)" >/dev/null
-          echo "백업 완료: $B/$T"
+          echo "백업 시작: $B/$T.json"
+          mkdir -p "$RUNNER_TEMP/bk" && cd "$RUNNER_TEMP/bk"
+          npm init -y >/dev/null && npm install firebase-admin@13 --no-audit --no-fund --silent >/dev/null
+          printf '%s' "$SA" > sa.json
+          cat > dump.js <<'JS'
+          const admin=require('firebase-admin');
+          admin.initializeApp({credential:admin.credential.cert(require('./sa.json'))});
+          const fs=admin.firestore();
+          const conv=v=>{if(v&&typeof v.toDate==='function')return {__ts:v.toDate().toISOString()};if(Array.isArray(v))return v.map(conv);if(v&&typeof v==='object'){const o={};for(const k in v)o[k]=conv(v[k]);return o}return v};
+          async function dumpCol(ref){const out={};const snap=await ref.get();for(const d of snap.docs){out[d.id]={data:conv(d.data())};const subs=await d.ref.listCollections();if(subs.length){out[d.id].sub={};for(const c of subs)out[d.id].sub[c.id]=await dumpCol(c)}}return out}
+          (async()=>{const all={};for(const c of await fs.listCollections()){all[c.id]=await dumpCol(c);console.log('  '+c.id+': 문서 '+Object.keys(all[c.id]).length+'개')}
+            require('fs').writeFileSync('backup.json',JSON.stringify({project:'hanbit-schedule',at:new Date().toISOString(),collections:all}));})().catch(e=>{console.error('읽기 실패:',e.message);process.exit(1)});
+          JS
+          node dump.js
+          rm -f sa.json
+          gcloud storage cp backup.json "$B/$T.json" --project $P --quiet
+          rm -f backup.json
+          echo "백업 완료: $B/$T.json"
           echo "지금까지의 백업:"
-          gcloud storage ls $B/ --project $P
+          gcloud storage ls -l $B/ --project $P
+          rm -f "$RUNNER_TEMP/sa.json"
