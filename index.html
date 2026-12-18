@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <!-- 앱 버전: 수정할 때마다 여기 한 곳만 올림 (CHANGELOG.md 참고) -->
-<meta name="app-version" content="1.18.4">
+<meta name="app-version" content="1.19.0">
 <meta name="googlebot" content="noindex, nofollow">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <title>한빛제이트론 현장 일정</title>
@@ -73,7 +73,7 @@ svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 calc(var(--nav-h) + 24px + env(safe-area-inset-bottom,0px));min-height:100%}
 .view{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
-  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+  display:grid;grid-template-columns:repeat(8,minmax(0,1fr));
   padding:4px max(4px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))}
 .nav .brand{display:none}
 .nav button{height:56px;border:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;font-weight:600;border-radius:10px;min-width:0}
@@ -593,11 +593,42 @@ html.phone .rpt-eml{display:none}
 #fTbd{display:inline-flex;align-items:center;gap:6px}
 /* 지원내역서 */
 .work-frame{width:100%;min-height:600px;border:1px solid var(--line);border-radius:14px;background:#fff;display:block}
-@media (max-width:420px){.nav button{font-size:10.5px}}
+/* 교육 (출입 교육 만료일) */
+.edu-who{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.edu-who select{height:38px;border:1px solid var(--line);border-radius:10px;background:var(--sunken);padding:0 10px;font-weight:600;font-size:15px;max-width:12em}
+.edu-items{display:flex;flex-direction:column;gap:8px}
+.edu-it{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line-soft);border-left:4px solid var(--ec,var(--faint));border-radius:10px;background:var(--sunken);min-width:0}
+.edu-it .nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.edu-it .nm b{font-size:14.5px}
+.edu-it .nm span{font-size:12.5px;color:var(--muted)}
+.edu-dd{flex:none;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px;color:var(--ec,var(--muted));background:color-mix(in srgb,var(--ec,var(--faint)) 13%,transparent);white-space:nowrap}
+.e-ok{--ec:var(--ok)} .e-due{--ec:var(--warn)} .e-exp{--ec:var(--danger)} .e-none{--ec:var(--faint)}
+.edu-btns{display:flex;gap:8px;flex-wrap:wrap}
+.edu-btns .btn{flex:1 1 10em}
+.edu-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.edu-tbl th{font-size:11.5px;font-weight:600;color:var(--muted);text-align:center;padding:6px 2px;border-bottom:1px solid var(--line);line-height:1.2}
+.edu-tbl th:first-child,.edu-tbl td:first-child{text-align:left}
+.edu-tbl td{padding:0;border-bottom:1px solid var(--line-soft);text-align:center}
+.edu-tbl tr.me td{background:var(--accent-soft)}
+.edu-tbl button{all:unset;box-sizing:border-box;display:block;width:100%;padding:9px 2px;cursor:pointer;min-height:40px}
+.edu-tbl td:first-child button{font-weight:600;padding-left:4px}
+.edu-cell{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:600;color:var(--ec,var(--faint))}
+.edu-cell.e-ok{color:var(--fg-2)}
+.edu-sum{font-size:13px;color:var(--fg-2);background:var(--sunken);border-radius:10px;padding:9px 12px}
+.edu-sum b{color:var(--warn)}
+.edu-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.edu-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ec);margin-right:4px}
+.edu-row{display:flex;align-items:flex-end;gap:8px}
+.edu-row .f{flex:1}
+.edu-row .btn{flex:none;height:48px}
+.edu-ban{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--ec) 45%,var(--line));background:color-mix(in srgb,var(--ec) 10%,var(--surface));color:var(--fg);text-align:left;width:100%;font-size:14px}
+.edu-ban b{color:var(--ec)}
+.edu-ban .grow{flex:1;min-width:0}
+@media (max-width:420px){.nav button{font-size:10px;letter-spacing:-.4px}}
 /* small phones */
 @media (max-width:359px){
   body{font-size:14px}
-  .nav button{font-size:10.5px}
+  .nav button{font-size:9.5px;letter-spacing:-.5px}
   .qt{font-size:11px;min-height:70px}
   .qt svg.i{width:22px;height:22px}
   .vh h1{font-size:18px}
@@ -698,6 +729,7 @@ const P={
   marble:'<circle cx="7" cy="5" r="2.5"/><circle cx="16" cy="10" r="2.5"/><circle cx="9" cy="16" r="2.5"/><path d="M3 21h18M13 4l3 2M5 11l3 1"/>',
   cards:'<rect x="3" y="6" width="11" height="15" rx="2"/><path d="M10 6V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6"/>',
   doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+  edu:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.2V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.8M22 9v6"/>',
   cup:'<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5v2.5M11 3.5v2.5M14 3.5v2.5"/>'
 };
 const ic=(n,s)=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"${s?` style="width:${s}px;height:${s}px"`:''}>${P[n]}</svg>`;
@@ -725,7 +757,7 @@ const safeUrl=u=>/^https?:\/\//i.test(String(u||''))?u:'';
 const now=new Date();
 const OPENP=new Set(); /* 같은 날 같은 사람 일정 펼침 상태: '날짜|이름' */
 const S={
-  events:[],contacts:[],customers:{},requests:[],settings:{},coffee:[],equip:[],equipMeta:null,
+  events:[],contacts:[],customers:{},requests:[],settings:{},coffee:[],equip:[],equipMeta:null,edu:{},eduWho:'',
   loading:true,live:false,readOnly:false,admin:false,
   view:'today',prev:'today',
   y:now.getFullYear(),m:now.getMonth(),sel:(now.getDay()===0||now.getDay()===6)?null:ymd(now),staffDraft:null,
@@ -857,7 +889,7 @@ function monthWeeks(y,m){
 const isWide=()=>matchMedia('(min-width:760px)').matches;
 
 /* ---------- nav ---------- */
-const TABS=[['today','오늘','home'],['cal','캘린더','cal'],['contacts','연락처','user'],['coffee','커피내기','cup'],['work','지원내역서','doc'],['req','요청사항','chat'],['menu','메뉴','menu']]; /* 요청사항은 항상 메뉴 바로 왼쪽 */
+const TABS=[['today','오늘','home'],['cal','캘린더','cal'],['contacts','연락처','user'],['edu','교육','edu'],['coffee','커피내기','cup'],['work','지원내역서','doc'],['req','요청사항','chat'],['menu','메뉴','menu']]; /* 요청사항은 항상 메뉴 바로 왼쪽 */
 const tabOf=v=>v==='customer'?'contacts':v==='list'?'cal':(v==='ladder'||v==='play')?'coffee':v;
 function renderNav(){
   const cur=tabOf(S.view);
@@ -881,6 +913,7 @@ function vToday(){
   }
   return `
   <div class="vh"><div class="grow"><span class="eyebrow">Hanbit Jtron</span><h1>현장 검교정 일정</h1></div><div class="vh-r"><span class="date">${fmtDay(t)}</span><div class="vh-tools"><span class="ver" data-act="ver-tap" aria-label="지금 버전 Rev.${esc(APP_VERSION)}">Rev.${esc(APP_VERSION)}</span><button type="button" class="ib sm-ib" data-act="ver" title="새로고침 (최신 버전 받기)" aria-label="새로고침 (최신 버전 받기)">${ic('refresh',18)}</button></div></div></div>
+  ${eduBanner()}
   <div class="today-grid">
     <div>
       <section class="card" aria-labelledby="tdH">
@@ -1105,6 +1138,90 @@ function fitWork(){
   const fit=()=>{try{const d=f.contentDocument;if(d&&d.body)f.style.height=Math.max(600,d.documentElement.scrollHeight)+'px'}catch(e){}};
   f.addEventListener('load',()=>{fit();try{new ResizeObserver(fit).observe(f.contentDocument.body)}catch(e){}});
 }
+/* 교육: 삼성 DS 방문예약시스템 출입 교육 만료일. settings/edu {p:{이름:{safe,fab,chem,sec:'YYYY-MM-DD',at,by}}}
+   만료되는 달의 전달 20일(주말이면 그 전 금요일)부터 「들어야 할 때」. 휴대폰 알림은 아직 안 보냄(사용자 보류) */
+const EDU=[['safe','출입자 안전교육','안전',12],['fab','FAB 청정교육','FAB 청정',12],['chem','유해화학물질 종사자교육(2시간)','유해화학',12],['sec','보안교육','보안',6]];
+const EDU_URL='https://visit.samsungsemi.com/';
+function eduRem(exp){const x=parse(exp);let d=new Date(x.getFullYear(),x.getMonth()-1,20);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()-1);return d}
+function eduAdd(months){const t=new Date();const d=new Date(t.getFullYear(),t.getMonth()+months,t.getDate());if(d.getDate()!==t.getDate())d.setDate(0);return ymd(d)}
+const eduOk=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''));
+function eduSt(exp){
+  if(!eduOk(exp))return {c:'e-none',t:'미입력',k:0};
+  const t=todayStr(),days=Math.round((parse(exp)-parse(t))/864e5);
+  if(exp<t)return {c:'e-exp',t:'만료됨',k:3,days};
+  if(ymd(eduRem(exp))<=t)return {c:'e-due',t:days===0?'오늘 만료':`D-${days}`,k:2,days};
+  return {c:'e-ok',t:`D-${days}`,k:1,days};
+}
+const eduMd=v=>{const d=parse(v);return (d.getMonth()+1)+'/'+d.getDate()};
+const eduYmd=v=>{const d=parse(v);return String(d.getFullYear()).slice(2)+'.'+pad(d.getMonth()+1)+'.'+pad(d.getDate())};
+function eduMe(){return (S.user&&S.user.name)||S.me||''}
+function eduWho(){return S.eduWho||eduMe()}
+function eduNames(){const set=new Set(staff().map(p=>p.name));Object.keys(S.edu||{}).forEach(n=>set.add(n));return [...set].sort((a,b)=>(rankOf(a)-rankOf(b))||a.localeCompare(b,'ko'))}
+/* 들어야 할 때·만료된 항목 */
+function eduDue(name){const r=(S.edu||{})[name]||{};return EDU.map(([k,n,sh])=>({k,n,sh,exp:r[k],st:eduSt(r[k])})).filter(x=>x.st.k>=2)}
+function eduBanner(){
+  const me=eduMe();if(!me)return '';const due=eduDue(me);if(!due.length)return '';
+  const exp=due.some(x=>x.st.k===3);
+  const txt=due.map(x=>`${x.sh} ${x.st.k===3?'만료':eduMd(x.exp)+' 만료'}`).join(' · ');
+  return `<button type="button" class="edu-ban ${exp?'e-exp':'e-due'}" data-act="go" data-v="edu">${ic('edu',22)}<span class="grow"><b>${exp?'만료된 출입 교육이 있어요':'출입 교육을 다시 들을 때예요'}</b><br><span class="small">${esc(txt)}</span></span>${ic('next',18)}</button>`;
+}
+function vEdu(){
+  const who=eduWho(),me=eduMe(),r=(S.edu||{})[who]||{},names=eduNames();
+  const opts=(who&&!names.includes(who)?[who]:[]).concat(names);
+  const items=who?EDU.map(([k,n,sh,mo])=>{const v=r[k],st=eduSt(v);
+    const sub=eduOk(v)?`주기 ${mo===12?'1년':'6개월'} · 만료 ${eduYmd(v)} · ${eduRemTxt(v)}`:`주기 ${mo===12?'1년':'6개월'} · 만료일을 넣어 주세요`;
+    return `<div class="edu-it ${st.c}"><div class="nm"><b>${esc(n)}</b><span>${sub}</span></div><span class="edu-dd">${st.t}</span></div>`}).join(''):'';
+  const upd=r.at?`<span class="small muted">마지막 수정 ${fmtAt(r.at)}${r.by&&r.by!==who?` · ${esc(r.by)}`:''}</span>`:'';
+  /* 전체 현황 */
+  const rows=names.map(n=>{const x=(S.edu||{})[n]||{};
+    return `<tr class="${n===who?'me':''}"><td><button type="button" data-act="edu-pick" data-n="${esc(n)}">${esc(n)}</button></td>${EDU.map(([k])=>{const st=eduSt(x[k]);return `<td><button type="button" data-act="edu-pick" data-n="${esc(n)}" aria-label="${esc(n)} ${st.t}"><span class="edu-cell ${st.c}">${eduOk(x[k])?eduMd(x[k]):'—'}</span></button></td>`}).join('')}</tr>`}).join('');
+  const dueAll=names.map(n=>({n,d:eduDue(n)})).filter(x=>x.d.length);
+  const sum=dueAll.length?`<div class="edu-sum"><b>지금 들어야 할 사람</b> · ${dueAll.map(x=>`${esc(x.n)}(${x.d.map(y=>y.sh).join('·')})`).join(', ')}</div>`:'';
+  const legend=`<div class="edu-legend"><span class="e-ok"><i></i>여유</span><span class="e-due"><i></i>들어야 할 때</span><span class="e-exp"><i></i>만료</span><span class="e-none"><i></i>미입력</span></div>`;
+  return `
+  <div class="vh"><div class="grow"><h1>교육</h1><span class="small muted">삼성 DS 방문예약시스템 출입 교육 만료일</span></div></div>
+  <div class="today-grid">
+    <div>
+      <section class="card" aria-labelledby="edH">
+        <div class="card-h"><h2 id="edH">${!who||who===me?'내 교육':esc(who)+' 교육'}</h2>
+          <div class="edu-who"><select id="eduWho" aria-label="누구의 교육">${who?'':'<option value="">이름 선택</option>'}${opts.map(n=>`<option value="${esc(n)}"${n===who?' selected':''}>${esc(n)}${n===me?' (나)':''}</option>`).join('')}</select></div></div>
+        ${who?`<div class="edu-items">${items}</div>${upd}
+        <div class="edu-btns">${S.readOnly?'':`<button type="button" class="btn primary" data-act="edu-edit">${ic('edit',18)}만료일 입력·수정</button>`}<a class="btn" href="${esc(safeUrl((S.customers.sf||{}).visitUrl)||EDU_URL)}" target="_blank" rel="noopener">${ic('ext',18)}방문예약시스템 열기</a></div>
+        <p class="small muted" style="margin:0">방문예약시스템 › 교육 이수 화면의 <b>유효기간</b>을 그대로 넣어 주세요. 만료되는 달의 <b>전달 20일</b>(주말이면 그 전 금요일)부터 「들어야 할 때」로 바뀌어요.</p>`
+        :`<div class="empty">위에서 이름을 고르거나, 메뉴 › 내 이름을 저장하면 내 교육이 바로 보여요.</div>`}
+      </section>
+    </div>
+    <div>
+      <section class="card" aria-labelledby="eaH">
+        <div class="card-h"><h2 id="eaH">전체 현황</h2><span class="small muted">만료일 · 이름을 누르면 수정</span></div>
+        ${sum}
+        <table class="edu-tbl"><thead><tr><th>이름</th>${EDU.map(([,, sh])=>`<th>${sh.replace(' ','<br>')}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+        ${legend}
+      </section>
+    </div>
+  </div>`;
+}
+function eduRemTxt(v){const st=eduSt(v);if(st.k===3)return '다시 들어야 해요';const d=eduRem(v);return st.k===2?`${eduMd(ymd(d))}부터 들어야 할 때`:`${eduMd(ymd(d))}부터 들으면 돼요`}
+function fmtAt(ms){const d=new Date(ms);return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`}
+function openEduSheet(name){
+  const r=(S.edu||{})[name]||{};
+  openSheet(`<form class="sb" id="edF" novalidate>
+    ${EDU.map(([k,n,sh,mo])=>`<div class="edu-row"><div class="f"><label for="ed-${k}">${esc(n)} · ${mo===12?'1년':'6개월'}</label><input id="ed-${k}" type="date" value="${eduOk(r[k])?r[k]:''}"></div><button type="button" class="btn sm" data-ed-today="${k}" data-mo="${mo}" title="오늘 들었으면 오늘부터 ${mo===12?'1년':'6개월'}로 채워요">오늘 들음</button></div>`).join('')}
+    <p class="small muted" style="margin:0">「오늘 들음」은 오늘부터 ${'1년(보안은 6개월)'} 뒤로 채워요. 방문예약시스템의 유효기간과 다르면 날짜를 직접 고쳐 주세요.</p>
+    <div class="err" id="edErr"></div></form>
+    <footer><button type="button" class="btn" data-close>취소</button><button type="button" class="btn primary grow" id="edSave">저장</button></footer>`,`${esc(name)} 교육 만료일`,'방문예약시스템의 유효기간');
+  $('sheet').querySelectorAll('[data-ed-today]').forEach(b=>b.onclick=()=>{const i=$('ed-'+b.dataset.edToday);i.value=eduAdd(+b.dataset.mo);i.focus()});
+  $('edF').onsubmit=e=>{e.preventDefault();$('edSave').click()};
+  $('edSave').onclick=async()=>{
+    const rec={at:Date.now(),by:eduMe()||''};
+    for(const [k,n] of EDU){const v=$('ed-'+k).value.trim();if(v&&!eduOk(v)){$('edErr').textContent=`${n} 날짜를 확인해 주세요`;return}rec[k]=v}
+    try{
+      if(db)await db.doc('settings/edu').merge({p:{[name]:rec}});
+      else{S.edu={...(S.edu||{}),[name]:rec}}
+      S.eduWho=name;closeSheet();render();toast('저장했어요');
+    }catch(err){$('edErr').textContent=failMsg(err)}
+  };
+}
 function vReq(){
   const items=S.requests.filter(r=>S.reqFilter==='전체'||(S.me&&r.author===S.me)).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
   const ck=c=>c==='오류 신고'?'k2':c==='기타'?'k3':'k1';
@@ -1323,7 +1440,7 @@ function cfOpenPending(){
   setTimeout(()=>{openSheet(cfDetail(r),cfGameName(r.game)+' 진행 기록',cfWhen(r));const b=$('cfReplay');if(b)b.onclick=()=>{closeSheet();startReplay(r)}},50);
 }
 /* ---------- 만든 사람 크레딧 (버전 글자 7번 / 메뉴 › 안내 한 줄) ---------- */
-const MADE_BY='송윤근',MADE_SINCE='2026년 11월',UPDATES=42;
+const MADE_BY='송윤근',MADE_SINCE='2026년 11월',UPDATES=52;
 function showCredits(){
   let el=$('credits');if(el)el.remove();
   el=document.createElement('div');el.id='credits';el.setAttribute('role','dialog');el.setAttribute('aria-label','만든 사람');
@@ -1992,7 +2109,7 @@ function render(){
   let s1=null,s2=null;try{s1=ae.selectionStart;s2=ae.selectionEnd}catch(e){}
   renderNav();
   const v=S.view;
-  $('view').innerHTML=v==='cal'?vCal():v==='list'?vList():v==='contacts'?vContacts():v==='customer'?vCustomer():v==='req'?vReq():v==='work'?vWork():v==='menu'?vMenu():v==='ladder'?vLadder():v==='coffee'?vCoffee():v==='play'?vPlay():vToday();
+  $('view').innerHTML=v==='cal'?vCal():v==='list'?vList():v==='contacts'?vContacts():v==='customer'?vCustomer():v==='req'?vReq():v==='work'?vWork():v==='edu'?vEdu():v==='menu'?vMenu():v==='ladder'?vLadder():v==='coffee'?vCoffee():v==='play'?vPlay():vToday();
   if(v==='play'){S.playDirty=false;requestAnimationFrame(mountGame)}
   Object.keys(keep).forEach(id=>{const el=$(id);if(el)el.value=keep[id]});
   if(v==='contacts'){const q=$('cq');if(q&&!('cq' in keep))q.value=S.cq;renderContactResults()}
@@ -2711,6 +2828,8 @@ function openWeather(){
 /* ---------- actions ---------- */
 const A={
   'go':t=>go(t.dataset.v),
+  'edu-edit':()=>{const n=eduWho();if(n)openEduSheet(n)},
+  'edu-pick':t=>{const n=t.dataset.n;S.eduWho=n;render();if(!S.readOnly)openEduSheet(n)},
   'go-ctab':t=>{S.ctab=t.dataset.v;S.cq='';go('contacts')},
   'pick-day':t=>{
     const k=t.dataset.d;const d=parse(k);
@@ -2810,6 +2929,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='ladNew'){e.preventDefault();A['lad-add']()}});
 document.addEventListener('change',e=>{
+  if(e.target&&e.target.id==='eduWho'){S.eduWho=e.target.value;render();return}
   if(e.target&&e.target.id==='puCoffee'){const pr=pushPrefs();pr.coffee=e.target.checked;store.set('hj.pushPref',JSON.stringify(pr));
     const id=store.get('hj.push');if(id&&db)pushRefresh().then(()=>toast(pr.coffee?'커피내기 결과 알림을 받아요':'커피내기 결과 알림을 안 받아요'))}
 });
@@ -2860,6 +2980,7 @@ async function connectFirebase(){
     }),
     doc:path=>({
       set:data=>F.setDoc(F.doc(fs,path),data),
+      merge:data=>F.setDoc(F.doc(fs,path),data,{merge:true}),
       delete:()=>F.deleteDoc(F.doc(fs,path)),
       onSnapshot:(next,err)=>F.onSnapshot(F.doc(fs,path),next,err)
     })
@@ -2868,7 +2989,7 @@ async function connectFirebase(){
 
 /* ---------- boot ---------- */
 /* ---------- 새로고침해도 보던 화면 유지 (주소 # 뒤에 기록) ---------- */
-const VIEWS=['today','cal','list','contacts','customer','req','work','menu','coffee','ladder','play'];
+const VIEWS=['today','cal','list','contacts','customer','req','work','edu','menu','coffee','ladder','play'];
 function saveLoc(){
   const q=new URLSearchParams();q.set('v',S.view);
   if(S.view==='cal'||S.view==='list'){q.set('ym',S.y+'-'+(S.m+1));if(S.sel&&S.view==='cal')q.set('d',S.sel)}
@@ -2929,6 +3050,7 @@ async function boot(){
   pushRefresh();
   authInit();
   db.doc('settings/equip').onSnapshot(snap=>{const d=(snap&&snap.data&&snap.data())||null;equipMetaIn(d)},()=>{});
+  db.doc('settings/edu').onSnapshot(snap=>{const d=(snap&&snap.data&&snap.data())||{};S.edu=(d&&d.p&&typeof d.p==='object')?d.p:{};render()},()=>{});
   db.doc('settings/coffee').onSnapshot(snap=>{const d=(snap&&snap.data&&snap.data())||{};S.coffee=Array.isArray(d.log)?d.log:[];cfNotify();render();cfOpenPending()},()=>{});
 }
 boot();
