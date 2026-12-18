@@ -1,0 +1,31 @@
+name: Backup Firestore
+# 수동 실행: Firestore 전체를 비공개 Cloud Storage 버킷에 통째로 복사 (데이터 내용은 로그에 찍지 않음)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Export
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then echo "::error::GitHub 비밀 설정에 FIREBASE_SERVICE_ACCOUNT 가 없어요"; exit 1; fi
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa.json" --quiet >/dev/null 2>&1
+          rm -f "$RUNNER_TEMP/sa.json"
+          P=hanbit-schedule
+          B=gs://hanbit-schedule-backup
+          gcloud services enable storage.googleapis.com firestore.googleapis.com --project $P --quiet || true
+          if ! gcloud storage buckets describe $B --project $P >/dev/null 2>&1; then
+            echo "백업 버킷 만들기: $B (서울, 비공개)"
+            gcloud storage buckets create $B --project $P --location=asia-northeast3 --uniform-bucket-level-access --public-access-prevention --quiet
+          fi
+          T=$(TZ=Asia/Seoul date +%Y%m%d-%H%M)
+          echo "백업 시작: $B/$T"
+          gcloud firestore export $B/$T --project $P --quiet --format="value(name)" >/dev/null
+          echo "백업 완료: $B/$T"
+          echo "지금까지의 백업:"
+          gcloud storage ls $B/ --project $P
