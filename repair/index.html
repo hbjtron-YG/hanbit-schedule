@@ -139,7 +139,7 @@ footer{color:var(--mute);font-size:13px}
 <script src="exceljs.min.js?v=1.18.4"></script>
 <script src="jszip.min.js?v=1.18.4"></script>
 <script>if(!window.ExcelJS)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"><\/script>')</script>
-<script src="engine.js?v=1.18.4"></script>
+<script src="engine.js?v=1.19.5"></script>
 <script>
 {
 const REPO='hbjtron-YG/hanbit-schedule';
@@ -165,9 +165,11 @@ function hook(drop,input,fn){ input.addEventListener('change',()=>{ if(input.fil
   drop.addEventListener('drop',ev=>{ev.preventDefault();ev.stopPropagation();drop.classList.remove('over');const f=ev.dataTransfer&&ev.dataTransfer.files&&ev.dataTransfer.files[0];if(f)fn(f);else status('파일을 받지 못했어요. 칸을 눌러 직접 골라 주세요.',1);});
   /* 칸 밖에 잘못 놓아도 브라우저가 파일을 열어 버리지 않게 */
   ['dragover','drop'].forEach(e=>window.addEventListener(e,ev=>ev.preventDefault())); }
-hook($('dropTxt'),$('fTxt'),async f=>{ try{ txt=await f.text(); const m=ENGINE.parseKakao(txt); if(!m.length) throw 0;
+hook($('dropTxt'),$('fTxt'),async f=>{ try{ if(/\.(zip|xlsx?|csv\.zip)$/i.test(f.name)) throw new Error(`'${f.name}'은(는) 카톡 대화 .txt 파일이 아니에요. 압축 파일이면 풀어서 안의 .txt를 골라 주세요`);
+  txt=ENGINE.decodeText(await f.arrayBuffer()); const m=ENGINE.parseKakao(txt);
+  if(!m.length){ const first=(txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).find(l=>/\d/.test(l))||'').slice(0,40); throw new Error(`'${f.name}'에서 카톡 메시지를 찾지 못했어요${first?` (예: "${first}")`:''}. 채팅방 › 메뉴 › 대화 내용 내보내기 › 텍스트로 저장한 .txt 파일인지 확인해 주세요`); }
   $('nameTxt').textContent=`${f.name} · 메시지 ${m.length}개 (${m[0].day} ~ ${m[m.length-1].day})`; $('dropTxt').classList.add('ok'); status(''); fillMonths();
- }catch(e){txt=null; status('카카오톡 대화 내보내기(.txt) 파일이 아니에요',1);} ready(); });
+ }catch(e){txt=null; $('dropTxt').classList.remove('ok'); $('nameTxt').textContent='채팅방 → 대화 내용 내보내기 파일'; status((e&&e.message)||'카카오톡 대화 내보내기(.txt) 파일이 아니에요',1);} ready(); });
 hook($('dropXls'),$('fXls'),async f=>{ status('엑셀을 읽는 중…'); try{ if(!window.ExcelJS) throw new Error('엑셀 도구를 불러오지 못했어요. 새로고침해 주세요');
   if(/\.xls$/i.test(f.name)) throw new Error("옛날 형식(.xls) 파일이에요. 엑셀에서 '다른 이름으로 저장' → 'Excel 통합 문서(.xlsx)'로 저장한 뒤 다시 골라 주세요");
   if(!/\.xls[xm]$/i.test(f.name)) throw new Error(`'${f.name}'은(는) 엑셀(.xlsx) 파일이 아니에요`);

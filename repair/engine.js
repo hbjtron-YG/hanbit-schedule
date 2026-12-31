@@ -33,18 +33,56 @@ function readBook(wb){
   return {units,fallback,prices,existing,lastRow:last,maxSup:iso(maxSup),mainName:main.name,hosts:Object.keys(units).concat(Object.keys(fallback)).sort((a,b)=>b.length-a.length)};
 }
 
-/* ---------- 카톡 읽기 ---------- */
+/* ---------- 카톡 읽기 ----------
+   지원 형식: ① PC(윈도우) "--- 2026년 12월 1일 월요일 ---" + "[이름] [오후 3:05] 내용"
+   ② 안드로이드 "2026년 12월 1일 오후 3:05, 이름 : 내용"  ③ 아이폰 "2026. 12. 1. 오후 3:05, 이름 : 내용" (24시간·영어 AM/PM도)
+   ④ 맥 CSV "Date,User,Message" */
+const p2=n=>String(n).padStart(2,'0');
+const hour=(h,ap)=>{h=+h; if(!ap) return h; const pm=/오후|PM/i.test(ap); return h%12+(pm?12:0);};
+function parseCsv(text){
+  const rows=[]; let row=[], f='', q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if(c==='"') q=true; else if(c===','){row.push(f);f='';} else if(c==='\n'){row.push(f);rows.push(row);row=[];f='';} else f+=c; }
+  if(f||row.length){row.push(f);rows.push(row);} return rows;
+}
 function parseKakao(text){
-  const out=[]; let day=null, cur=null;
-  for(const raw of text.replace(/\r/g,'').split('\n')){
-    const h=raw.match(/^-{5,}\s*(\d{4})년 (\d{1,2})월 (\d{1,2})일/);
-    if(h){day=`${h[1]}-${h[2].padStart(2,'0')}-${h[3].padStart(2,'0')}`;cur=null;continue;}
-    const m=raw.match(/^\[(.+?)\] \[(오전|오후) (\d{1,2}):(\d{2})\] ?(.*)$/);
-    if(m&&day){const hh=+m[3]%12+(m[2]==='오후'?12:0);cur={day,time:`${String(hh).padStart(2,'0')}:${m[4]}`,who:m[1],body:m[5]};out.push(cur);continue;}
-    if(/(초대했습니다|나갔습니다|메시지가 삭제되었습니다)\.?\s*$/.test(raw)){cur=null;continue;}
+  text=String(text||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+  const out=[];
+  /* ④ 맥 CSV */
+  if(/^\s*"?Date"?\s*,\s*"?User"?\s*,\s*"?Message"?/i.test(text)){
+    parseCsv(text).slice(1).forEach(r=>{const m=String(r[0]||'').match(/(\d{4})-(\d{1,2})-(\d{1,2})\D+(\d{1,2}):(\d{2})/); if(!m||!r[1]) return;
+      out.push({day:`${m[1]}-${p2(m[2])}-${p2(m[3])}`,time:`${p2(m[4])}:${m[5]}`,who:String(r[1]).trim(),body:String(r[2]||'')});});
+    return out;
+  }
+  const RE_HEAD=/^-{3,}\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/;                 // ① 날짜 줄
+  const RE_DAYLINE=/^(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일\s*[가-힣]요일\s*$/;       // 아이폰 날짜 줄
+  const RE_PC=/^\[(.+?)\]\s*\[(오전|오후|AM|PM)?\s*(\d{1,2}):(\d{2})\s*(AM|PM)?\]\s?(.*)$/i;
+  const RE_MOB=/^(\d{4})\s*[년.\-\/]\s*(\d{1,2})\s*[월.\-\/]\s*(\d{1,2})\s*[일.]?\s*(?:\([^)]*\)\s*|[가-힣]요일\s*)?(오전|오후|AM|PM)?\s*(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?\s*[,，]\s*(.+?)\s:\s?(.*)$/i;
+  const RE_SYS=/^(\d{4})\s*[년.\-\/]\s*(\d{1,2})\s*[월.\-\/]\s*(\d{1,2})\s*[일.]?\s*(?:[가-힣]요일\s*)?(?:(오전|오후|AM|PM)?\s*\d{1,2}:\d{2}.*)?$/i; // 시간만 있는 줄·시스템 줄
+  let day=null, cur=null;
+  for(const raw of text.split('\n')){
+    let h=raw.match(RE_HEAD)||raw.match(RE_DAYLINE);
+    if(h){day=`${h[1]}-${p2(h[2])}-${p2(h[3])}`;cur=null;continue;}
+    let m=raw.match(RE_MOB);
+    if(m){day=`${m[1]}-${p2(m[2])}-${p2(m[3])}`;cur={day,time:`${p2(hour(m[5],m[4]||m[7]))}:${m[6]}`,who:m[8].trim(),body:m[9]};out.push(cur);continue;}
+    m=raw.match(RE_PC);
+    if(m&&day){cur={day,time:`${p2(hour(m[3],m[2]||m[5]))}:${m[4]}`,who:m[1],body:m[6]};out.push(cur);continue;}
+    h=raw.match(RE_SYS);
+    if(h&&/^\d{4}/.test(raw)){day=`${h[1]}-${p2(h[2])}-${p2(h[3])}`;cur=null;continue;}
+    if(/(초대했습니다|나갔습니다|메시지가 삭제되었습니다|들어왔습니다|내보냈습니다)\.?\s*$/.test(raw)){cur=null;continue;}
     if(cur) cur.body+='\n'+raw;
   }
+  out.forEach(x=>{x.body=x.body.replace(/\s+$/,'')});
   return out;
+}
+/* 파일 → 글자: UTF-8(BOM 포함)·UTF-16·옛 한글(EUC-KR/CP949) 자동 */
+function decodeText(buf){
+  const b=new Uint8Array(buf);
+  if(b[0]===0xFF&&b[1]===0xFE) return new TextDecoder('utf-16le').decode(buf);
+  if(b[0]===0xFE&&b[1]===0xFF) return new TextDecoder('utf-16be').decode(buf);
+  try{ return new TextDecoder('utf-8',{fatal:true}).decode(buf); }catch(e){}
+  try{ return new TextDecoder('euc-kr').decode(buf); }catch(e){ return new TextDecoder('utf-8').decode(buf); }
 }
 
 /* ---------- 파트 종류 ---------- */
@@ -355,6 +393,6 @@ function colNum(ref){ const m=String(ref).match(/^([A-Z]+)/); let n=0; for(const
 function colName(n){ let s=''; while(n>0){ const r=(n-1)%26; s=String.fromCharCode(65+r)+s; n=Math.floor((n-1)/26); } return s; }
 function normPath(p){ const out=[]; p.split('/').forEach(x=>{ if(x==='..') out.pop(); else if(x&&x!=='.') out.push(x); }); return out.join('/'); }
 function run(text,wb,since){ const book=readBook(wb); const msgs=parseKakao(text); return {book,msgs,items:enrich(extract(msgs,book,since),book)}; }
-return {COLS,parseKakao,readBook,extract,enrich,writeBook,writeXlsx,readableCopy,toCells,iso,run};
+return {COLS,parseKakao,decodeText,readBook,extract,enrich,writeBook,writeXlsx,readableCopy,toCells,iso,run};
 })();
 if(typeof module!=='undefined') module.exports=ENGINE;
